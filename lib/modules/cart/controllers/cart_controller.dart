@@ -46,12 +46,12 @@ class CartController extends GetxController {
       items[index] = existing.copyWith(
         quantity: existing.quantity + quantity,
       );
-      _persist();
+      unawaited(_persist());
       return;
     }
 
     items.add(CartItemModel.fromProduct(product, quantity: quantity));
-    _persist();
+    unawaited(_persist());
   }
 
   void incrementQuantity(int productId) {
@@ -60,7 +60,7 @@ class CartController extends GetxController {
 
     final existing = items[index];
     items[index] = existing.copyWith(quantity: existing.quantity + 1);
-    _persist();
+    unawaited(_persist());
   }
 
   void decrementQuantity(int productId) {
@@ -71,7 +71,7 @@ class CartController extends GetxController {
     if (existing.quantity <= 1) return;
 
     items[index] = existing.copyWith(quantity: existing.quantity - 1);
-    _persist();
+    unawaited(_persist());
   }
 
   void removeProduct(int productId) {
@@ -79,18 +79,21 @@ class CartController extends GetxController {
     if (index == -1) return;
 
     items.removeAt(index);
-    _persist();
+    unawaited(_persist());
   }
 
-  void clear() {
-    if (items.isEmpty) return;
+  Future<void> clear() async {
+    if (items.isEmpty) {
+      await _storage.clearCart();
+      return;
+    }
 
     items.clear();
-    _persist();
+    await _persist();
   }
 
-  void _persist() {
-    unawaited(_storage.saveCart(items.toList(growable: false)));
+  Future<void> _persist() {
+    return _storage.saveCart(items.toList(growable: false));
   }
 
   int _indexOf(int productId) {

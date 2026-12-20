@@ -10,6 +10,8 @@ class CheckoutController extends GetxController {
 
   final CartController _cart;
 
+  final RxBool isPlacingOrder = false.obs;
+
   RxList<CartItemModel> get items => _cart.items;
 
   double get subtotal => _cart.subtotal;
@@ -20,10 +22,15 @@ class CheckoutController extends GetxController {
 
   bool get canCheckout => items.isNotEmpty;
 
-  bool placeOrder() {
-    if (!canCheckout) return false;
+  Future<bool> placeOrder() async {
+    if (isPlacingOrder.value || !canCheckout) return false;
 
-    _cart.clear();
-    return true;
+    isPlacingOrder.value = true;
+    try {
+      await _cart.clear();
+      return true;
+    } finally {
+      isPlacingOrder.value = false;
+    }
   }
 }

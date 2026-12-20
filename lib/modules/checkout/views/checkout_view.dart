@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../app/routes/app_routes.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/widgets/app_network_image.dart';
 import '../../cart/models/cart_item_model.dart';
@@ -42,6 +43,7 @@ class CheckoutView extends GetView<CheckoutController> {
       }),
       bottomNavigationBar: Obx(() {
         final canCheckout = controller.canCheckout;
+        final isPlacingOrder = controller.isPlacingOrder.value;
         final quantity = controller.totalQuantity;
         final itemLabel = quantity == 1 ? 'item' : 'items';
 
@@ -88,26 +90,23 @@ class CheckoutView extends GetView<CheckoutController> {
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
-                    onPressed: canCheckout
-                        ? () {
-                            final placed = controller.placeOrder();
+                    onPressed: canCheckout && !isPlacingOrder
+                        ? () async {
+                            final placed = await controller.placeOrder();
                             if (!placed) return;
-
-                            ScaffoldMessenger.of(context)
-                              ..hideCurrentSnackBar()
-                              ..showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Order placed successfully (demo).',
-                                  ),
-                                ),
-                              );
+                            Get.offNamed<void>(AppRoutes.orderSuccess);
                           }
                         : null,
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(52),
                     ),
-                    child: const Text('Place Order'),
+                    child: isPlacingOrder
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Place Order'),
                   ),
                 ),
               ],

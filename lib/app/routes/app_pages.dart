@@ -4,6 +4,7 @@ import '../../modules/cart/bindings/cart_binding.dart';
 import '../../modules/cart/views/cart_view.dart';
 import '../../modules/checkout/bindings/checkout_binding.dart';
 import '../../modules/checkout/views/checkout_view.dart';
+import '../../modules/checkout/views/order_success_screen.dart';
 import '../../modules/home/bindings/home_binding.dart';
 import '../../modules/home/views/home_view.dart';
 import '../../modules/product_details/bindings/product_details_binding.dart';
@@ -32,6 +33,11 @@ abstract final class AppPages {
       name: AppRoutes.checkout,
       page: () => const CheckoutView(),
       binding: CheckoutBinding(),
+    ),
+    GetPage<dynamic>(
+      name: AppRoutes.orderSuccess,
+      page: () => const OrderSuccessScreen(),
+      transition: Transition.fadeIn,
     ),
   ];
 }
