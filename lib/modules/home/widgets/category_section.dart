@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/app_state_view.dart';
 import '../../../core/widgets/shimmer_box.dart';
 import '../../../data/models/product_category_model.dart';
 import 'section_header.dart';
@@ -43,7 +44,11 @@ class CategorySection extends StatelessWidget {
     }
 
     if (errorMessage != null && categories.isEmpty) {
-      return _CategoryError(message: errorMessage!, onRetry: onRetry);
+      return AppInlineError(
+        message: errorMessage!,
+        onRetry: onRetry,
+        maxLines: 1,
+      );
     }
 
     return ListView.separated(
@@ -84,45 +89,6 @@ class CategorySection extends StatelessWidget {
         height: 44,
         borderRadius: 999,
       ),
-    );
-  }
-}
-
-class _CategoryError extends StatelessWidget {
-  const _CategoryError({required this.message, this.onRetry});
-
-  final String message;
-  final VoidCallback? onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Row(
-      children: [
-        Icon(
-          Icons.error_outline_rounded,
-          size: 18,
-          color: colorScheme.error,
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            message,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colorScheme.error,
-            ),
-          ),
-        ),
-        if (onRetry != null)
-          TextButton(
-            onPressed: onRetry,
-            child: const Text('Retry'),
-          ),
-      ],
     );
   }
 }

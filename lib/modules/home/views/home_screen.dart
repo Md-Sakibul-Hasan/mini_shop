@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../app/routes/app_routes.dart';
+import '../../../core/widgets/app_state_view.dart';
 import '../controllers/home_controller.dart';
 import '../widgets/category_section.dart';
 import '../widgets/home_app_bar.dart';
@@ -39,6 +40,17 @@ class HomeScreen extends GetView<HomeController> {
                           onChanged: controller.onSearchChanged,
                           onClear: controller.clearSearch,
                         ),
+                        Obx(() {
+                          if (controller.isConnected.value) {
+                            return const SizedBox.shrink();
+                          }
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: OfflineBanner(
+                              onRetry: controller.refreshProducts,
+                            ),
+                          );
+                        }),
                         const SizedBox(height: 20),
                         Obx(
                           () => CategorySection(
@@ -68,16 +80,46 @@ class HomeScreen extends GetView<HomeController> {
                     final error = controller.errorMessage.value;
                     if (error != null) {
                       return SliverToBoxAdapter(
-                        child: _ErrorState(
+                        child: AppErrorView(
+                          title: 'Could not load products',
                           message: error,
+                          isOffline: controller.offlineError.value,
                           onRetry: () => controller.refreshProducts(),
                         ),
                       );
                     }
 
                     if (controller.products.isEmpty) {
+                      final query = controller.activeQuery.value.trim();
+                      final category = controller.selectedCategory.value;
+                      final hasQuery = query.isNotEmpty;
+                      final hasCategory =
+                          category != null && category.isNotEmpty;
+
                       return SliverToBoxAdapter(
-                        child: _EmptyState(query: controller.activeQuery.value),
+                        child: AppEmptyView(
+                          icon: hasQuery
+                              ? Icons.search_off_rounded
+                              : Icons.inventory_2_outlined,
+                          title: hasQuery
+                              ? 'No products found for "$query"'
+                              : 'No products found',
+                          message: hasQuery
+                              ? 'Try a different search term or browse all categories.'
+                              : hasCategory
+                                  ? 'No products are available in this category.'
+                                  : 'There are no products to show right now.',
+                          actionLabel: hasQuery
+                              ? 'Clear search'
+                              : hasCategory
+                                  ? 'Show all'
+                                  : null,
+                          onAction: hasQuery
+                              ? controller.clearSearch
+                              : hasCategory
+                                  ? controller.selectAllCategories
+                                  : null,
+                        ),
                       );
                     }
 
@@ -140,21 +182,9 @@ class _PaginationFooter extends StatelessWidget {
     if (errorMessage != null) {
       return Padding(
         padding: const EdgeInsets.only(top: 16),
-        child: Column(
-          children: [
-            Text(
-              errorMessage!,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colorScheme.error,
-              ),
-            ),
-            TextButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('Retry'),
-            ),
-          ],
+        child: AppInlineError(
+          message: errorMessage!,
+          onRetry: onRetry,
         ),
       );
     }
@@ -174,81 +204,5 @@ class _PaginationFooter extends StatelessWidget {
     }
 
     return const SizedBox.shrink();
-  }
-}
-
-class _ErrorState extends StatelessWidget {
-  const _ErrorState({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 48),
-      child: Column(
-        children: [
-          Icon(
-            Icons.cloud_off_rounded,
-            size: 56,
-            color: colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Could not load products',
-            style: theme.textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 20),
-          FilledButton.icon(
-            onPressed: onRetry,
-            icon: const Icon(Icons.refresh_rounded),
-            label: const Text('Try again'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({this.query = ''});
-
-  final String query;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final hasQuery = query.trim().isNotEmpty;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 48),
-      child: Column(
-        children: [
-          Icon(
-            hasQuery ? Icons.search_off_rounded : Icons.inventory_2_outlined,
-            size: 56,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            hasQuery ? 'No products found for "$query"' : 'No products found',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleMedium,
-          ),
-        ],
-      ),
-    );
   }
 }

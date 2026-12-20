@@ -4,19 +4,22 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/network/connectivity_service.dart';
+import '../../../core/utils/error_helpers.dart';
 import '../../../data/models/product_category_model.dart';
 import '../../../data/models/product_model.dart';
 import '../../../data/models/product_response.dart';
 import '../../../data/repositories/product_repository.dart';
 
 class HomeController extends GetxController {
-  HomeController(this._repository);
+  HomeController(this._repository, this._connectivity);
 
   static const int pageSize = 10;
   static const Duration searchDebounceDuration = Duration(milliseconds: 400);
   static const double _loadMoreThreshold = 300;
 
   final ProductRepository _repository;
+  final ConnectivityService _connectivity;
 
   final RxList<ProductModel> products = <ProductModel>[].obs;
   final RxList<ProductCategoryModel> categories = <ProductCategoryModel>[].obs;
@@ -26,6 +29,7 @@ class HomeController extends GetxController {
   final RxnString errorMessage = RxnString();
   final RxnString loadMoreError = RxnString();
   final RxnString categoriesError = RxnString();
+  final RxBool offlineError = false.obs;
   final RxInt total = 0.obs;
   final RxInt skip = 0.obs;
   final RxInt limit = pageSize.obs;
@@ -37,14 +41,27 @@ class HomeController extends GetxController {
   final ScrollController scrollController = ScrollController();
 
   Timer? _searchDebounceTimer;
+  StreamSubscription<bool>? _connectivitySubscription;
   int _generation = 0;
 
   bool get hasMore => products.length < total.value;
+
+  RxBool get isConnected => _connectivity.isConnected;
 
   @override
   void onInit() {
     super.onInit();
     scrollController.addListener(_handleScroll);
+    _connectivitySubscription = _connectivity.isConnected.listen((connected) {
+      if (isClosed || !connected) return;
+
+      if (errorMessage.value != null && products.isEmpty && !isLoading.value) {
+        _loadFirstPage();
+      }
+      if (categoriesError.value != null && !isLoadingCategories.value) {
+        fetchCategories();
+      }
+    });
     _loadFirstPage();
     fetchCategories();
   }
@@ -52,6 +69,7 @@ class HomeController extends GetxController {
   @override
   void onClose() {
     _searchDebounceTimer?.cancel();
+    _connectivitySubscription?.cancel();
     scrollController.removeListener(_handleScroll);
     scrollController.dispose();
     searchController.dispose();
@@ -111,10 +129,10 @@ class HomeController extends GetxController {
       categories.assignAll(result);
     } on ApiException catch (exception) {
       if (isClosed) return;
-      categoriesError.value = exception.message;
-    } catch (_) {
+      categoriesError.value = userFriendlyErrorMessage(exception);
+    } catch (error) {
       if (isClosed) return;
-      categoriesError.value = 'Failed to load categories.';
+      categoriesError.value = userFriendlyErrorMessage(error);
     } finally {
       if (!isClosed) {
         isLoadingCategories.value = false;
@@ -195,6 +213,7 @@ class HomeController extends GetxController {
     isLoading.value = true;
     isLoadingMore.value = false;
     errorMessage.value = null;
+    offlineError.value = false;
     loadMoreError.value = null;
     skip.value = 0;
     total.value = 0;
@@ -215,10 +234,12 @@ class HomeController extends GetxController {
       skip.value = response.skip + response.products.length;
     } on ApiException catch (exception) {
       if (isClosed || generation != _generation) return;
-      errorMessage.value = exception.message;
-    } catch (_) {
+      errorMessage.value = userFriendlyErrorMessage(exception);
+      offlineError.value = isOfflineError(exception);
+    } catch (error) {
       if (isClosed || generation != _generation) return;
-      errorMessage.value = 'Something went wrong. Please try again.';
+      errorMessage.value = userFriendlyErrorMessage(error);
+      offlineError.value = false;
     } finally {
       if (!isClosed && generation == _generation) {
         isLoading.value = false;
@@ -260,10 +281,10 @@ class HomeController extends GetxController {
       skip.value = response.skip + response.products.length;
     } on ApiException catch (exception) {
       if (isClosed || generation != _generation) return;
-      loadMoreError.value = exception.message;
-    } catch (_) {
+      loadMoreError.value = userFriendlyErrorMessage(exception);
+    } catch (error) {
       if (isClosed || generation != _generation) return;
-      loadMoreError.value = 'Something went wrong. Please try again.';
+      loadMoreError.value = userFriendlyErrorMessage(error);
     } finally {
       if (!isClosed) {
         isLoadingMore.value = false;

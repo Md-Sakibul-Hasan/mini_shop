@@ -1,25 +1,46 @@
+import 'dart:async';
+
 import 'package:get/get.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/network/connectivity_service.dart';
+import '../../../core/utils/error_helpers.dart';
 import '../../../data/models/product_model.dart';
 import '../../../data/repositories/product_repository.dart';
 
 class ProductDetailsController extends GetxController {
-  ProductDetailsController(this._repository);
+  ProductDetailsController(this._repository, this._connectivity);
 
   final ProductRepository _repository;
+  final ConnectivityService _connectivity;
 
   final Rxn<ProductModel> product = Rxn<ProductModel>();
   final RxBool isLoading = false.obs;
   final RxnString errorMessage = RxnString();
+  final RxBool offlineError = false.obs;
 
   int? _productId;
+  StreamSubscription<bool>? _connectivitySubscription;
 
   @override
   void onInit() {
     super.onInit();
     _productId = _resolveProductId();
+    _connectivitySubscription = _connectivity.isConnected.listen((connected) {
+      if (isClosed || !connected) return;
+      if (errorMessage.value != null &&
+          product.value == null &&
+          !isLoading.value) {
+        fetchProduct();
+      }
+    });
     fetchProduct();
+  }
+
+  @override
+  void onClose() {
+    _connectivitySubscription?.cancel();
+    super.onClose();
   }
 
   Future<void> fetchProduct() async {
@@ -32,6 +53,7 @@ class ProductDetailsController extends GetxController {
 
     isLoading.value = true;
     errorMessage.value = null;
+    offlineError.value = false;
 
     try {
       final result = await _repository.getProductDetails(id);
@@ -39,10 +61,12 @@ class ProductDetailsController extends GetxController {
       product.value = result;
     } on ApiException catch (exception) {
       if (isClosed) return;
-      errorMessage.value = exception.message;
-    } catch (_) {
+      errorMessage.value = userFriendlyErrorMessage(exception);
+      offlineError.value = isOfflineError(exception);
+    } catch (error) {
       if (isClosed) return;
-      errorMessage.value = 'Something went wrong. Please try again.';
+      errorMessage.value = userFriendlyErrorMessage(error);
+      offlineError.value = false;
     } finally {
       if (!isClosed) {
         isLoading.value = false;

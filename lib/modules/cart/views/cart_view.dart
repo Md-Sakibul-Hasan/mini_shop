@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../app/routes/app_routes.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../core/widgets/app_state_view.dart';
 import '../controllers/cart_controller.dart';
 import '../widgets/cart_item_card.dart';
 
@@ -17,7 +18,20 @@ class CartView extends GetView<CartController> {
         final items = controller.items.toList(growable: false);
 
         if (items.isEmpty) {
-          return const _EmptyCart();
+          return AppEmptyView(
+            icon: Icons.remove_shopping_cart_outlined,
+            title: 'Your cart is empty',
+            message: 'Browse products and add something you like.',
+            actionLabel: 'Start Shopping',
+            actionIcon: Icons.storefront_outlined,
+            onAction: () {
+              if (Navigator.of(context).canPop()) {
+                Get.back<void>();
+              } else {
+                Get.offNamed<void>(AppRoutes.home);
+              }
+            },
+          );
         }
 
         return Column(
@@ -111,57 +125,6 @@ class _CartSummaryBar extends StatelessWidget {
                 onPressed: () => Get.toNamed<void>(AppRoutes.checkout),
                 child: const Text('Checkout'),
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyCart extends StatelessWidget {
-  const _EmptyCart();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.remove_shopping_cart_outlined,
-              size: 72,
-              color: colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'Your cart is empty',
-              style: theme.textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Browse products and add something you like.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: () {
-                if (Navigator.of(context).canPop()) {
-                  Get.back<void>();
-                } else {
-                  Get.offNamed<void>(AppRoutes.home);
-                }
-              },
-              icon: const Icon(Icons.storefront_outlined),
-              label: const Text('Start Shopping'),
             ),
           ],
         ),

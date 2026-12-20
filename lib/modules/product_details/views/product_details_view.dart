@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/utils/hero_tags.dart';
+import '../../../core/widgets/app_state_view.dart';
 import '../../../core/widgets/shimmer_box.dart';
 import '../../../data/models/product_model.dart';
 import '../../cart/controllers/cart_controller.dart';
@@ -24,16 +25,22 @@ class ProductDetailsView extends GetView<ProductDetailsController> {
 
         final error = controller.errorMessage.value;
         if (error != null && product == null) {
-          return _ProductDetailsError(
+          return AppErrorView(
+            title: 'Could not load product',
             message: error,
+            isOffline: controller.offlineError.value,
             onRetry: controller.retry,
           );
         }
 
         if (product == null) {
-          return _ProductDetailsError(
-            message: 'Product not found.',
-            onRetry: controller.retry,
+          return AppEmptyView(
+            icon: Icons.inventory_2_outlined,
+            title: 'Product not found',
+            message: "We couldn't find the product you're looking for.",
+            actionLabel: 'Go back',
+            actionIcon: Icons.arrow_back_rounded,
+            onAction: () => Get.back<void>(),
           );
         }
 
@@ -311,53 +318,4 @@ class _ProductDetailsLoading extends StatelessWidget {
   }
 }
 
-class _ProductDetailsError extends StatelessWidget {
-  const _ProductDetailsError({
-    required this.message,
-    required this.onRetry,
-  });
 
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.error_outline_rounded,
-              size: 64,
-              color: colorScheme.error,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Could not load product',
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 20),
-            FilledButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Try again'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

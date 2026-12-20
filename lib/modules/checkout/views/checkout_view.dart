@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../app/routes/app_routes.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/widgets/app_network_image.dart';
+import '../../../core/widgets/app_state_view.dart';
 import '../../cart/models/cart_item_model.dart';
 import '../controllers/checkout_controller.dart';
 
@@ -21,7 +22,14 @@ class CheckoutView extends GetView<CheckoutController> {
         final items = controller.items.toList(growable: false);
 
         if (items.isEmpty) {
-          return const _EmptyCheckout();
+          return AppEmptyView(
+            icon: Icons.shopping_cart_outlined,
+            title: 'Your cart is empty',
+            message: 'Add products before proceeding to checkout.',
+            actionLabel: 'Start Shopping',
+            actionIcon: Icons.storefront_outlined,
+            onAction: () => Get.offNamed<void>(AppRoutes.home),
+          );
         }
 
         return ListView(
@@ -316,45 +324,6 @@ class _PriceRow extends StatelessWidget {
                 ),
         ),
       ],
-    );
-  }
-}
-
-class _EmptyCheckout extends StatelessWidget {
-  const _EmptyCheckout();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.shopping_cart_outlined,
-              size: 72,
-              color: colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'Your cart is empty',
-              style: theme.textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Add products before proceeding to checkout.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

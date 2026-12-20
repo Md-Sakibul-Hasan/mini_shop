@@ -50,8 +50,8 @@ class ProductRepository {
       return await action();
     } on ApiException {
       rethrow;
-    } catch (error) {
-      throw ApiException('Unexpected error occurred: $error');
+    } catch (_) {
+      throw const ApiException('Something went wrong. Please try again.');
     }
   }
 }
