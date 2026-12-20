@@ -17,6 +17,7 @@ class CartIconButton extends StatelessWidget {
       tooltip: 'Cart',
       icon: Badge.count(
         count: count,
+        isLabelVisible: count > 0,
         child: const Icon(Icons.shopping_cart_outlined),
       ),
     );

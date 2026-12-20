@@ -16,7 +16,9 @@ class HomeScreen extends GetView<HomeController> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const HomeAppBar(cartItemCount: 3),
+      appBar: HomeAppBar(
+        onCartTap: () => Get.toNamed<void>(AppRoutes.cart),
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
