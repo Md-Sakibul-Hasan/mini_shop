@@ -17,6 +17,8 @@ class ProductImageGallery extends StatefulWidget {
 }
 
 class _ProductImageGalleryState extends State<ProductImageGallery> {
+  static const double _heroBorderRadius = 20;
+
   late final PageController _pageController;
   int _currentIndex = 0;
 
@@ -38,10 +40,7 @@ class _ProductImageGalleryState extends State<ProductImageGallery> {
     final images = widget.images;
 
     if (images.isEmpty) {
-      return Hero(
-        tag: widget.heroTag,
-        child: const AppNetworkImage(url: null),
-      );
+      return _heroImage(null);
     }
 
     return Stack(
@@ -54,11 +53,10 @@ class _ProductImageGalleryState extends State<ProductImageGallery> {
             setState(() => _currentIndex = index);
           },
           itemBuilder: (context, index) {
-            final image = AppNetworkImage(url: images[index]);
             if (index == 0) {
-              return Hero(tag: widget.heroTag, child: image);
+              return _heroImage(images[index]);
             }
-            return image;
+            return AppNetworkImage(url: images[index]);
           },
         ),
         if (images.length > 1)
@@ -91,6 +89,16 @@ class _ProductImageGalleryState extends State<ProductImageGallery> {
             ),
           ),
       ],
+    );
+  }
+
+  Widget _heroImage(String? url) {
+    return Hero(
+      tag: widget.heroTag,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(_heroBorderRadius),
+        child: AppNetworkImage(url: url),
+      ),
     );
   }
 }

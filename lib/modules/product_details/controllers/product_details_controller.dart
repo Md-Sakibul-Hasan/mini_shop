@@ -26,6 +26,7 @@ class ProductDetailsController extends GetxController {
   void onInit() {
     super.onInit();
     _productId = _resolveProductId();
+    product.value = _resolveInitialProduct();
     _connectivitySubscription = _connectivity.isConnected.listen((connected) {
       if (isClosed || !connected) return;
       if (errorMessage.value != null &&
@@ -76,6 +77,16 @@ class ProductDetailsController extends GetxController {
 
   Future<void> retry() => fetchProduct();
 
+  ProductModel? _resolveInitialProduct() {
+    final arguments = Get.arguments;
+    if (arguments is ProductModel) return arguments;
+    if (arguments is Map) {
+      final product = arguments['product'];
+      if (product is ProductModel) return product;
+    }
+    return null;
+  }
+
   int? _resolveProductId() {
     final parameter = Get.parameters['id'];
     if (parameter != null && parameter.trim().isNotEmpty) {
@@ -83,6 +94,9 @@ class ProductDetailsController extends GetxController {
     }
 
     final arguments = Get.arguments;
+    if (arguments is ProductModel) {
+      return arguments.id > 0 ? arguments.id : null;
+    }
     if (arguments is int) {
       return arguments > 0 ? arguments : null;
     }
@@ -90,6 +104,10 @@ class ProductDetailsController extends GetxController {
       return _parseId(arguments);
     }
     if (arguments is Map) {
+      final product = arguments['product'];
+      if (product is ProductModel && product.id > 0) {
+        return product.id;
+      }
       return _parseId(arguments['id']);
     }
     return null;

@@ -130,6 +130,7 @@ class HomeScreen extends GetView<HomeController> {
                               controller.products.toList(growable: false),
                           onProductTap: (product) => Get.toNamed(
                             AppRoutes.productDetails,
+                            arguments: product,
                             parameters: {'id': '${product.id}'},
                           ),
                         ),
