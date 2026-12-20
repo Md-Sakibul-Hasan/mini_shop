@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../core/constants/app_constants.dart';
-import '../core/theme/app_theme.dart';
+import '../core/theme/dark_theme.dart';
+import '../core/theme/light_theme.dart';
 import 'bindings/initial_binding.dart';
 import 'routes/app_pages.dart';
 import 'routes/app_routes.dart';
@@ -15,8 +16,8 @@ class MiniShopApp extends StatelessWidget {
     return GetMaterialApp(
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
+      theme: LightTheme.theme,
+      darkTheme: DarkTheme.theme,
       themeMode: ThemeMode.system,
       initialRoute: AppRoutes.home,
       initialBinding: InitialBinding(),
