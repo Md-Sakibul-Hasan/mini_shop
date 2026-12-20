@@ -19,65 +19,75 @@ class HomeScreen extends GetView<HomeController> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
-          child: CustomScrollView(
-            controller: controller.scrollController,
-            slivers: [
-              const SliverPadding(
-                padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      HomeSearchField(),
-                      SizedBox(height: 20),
-                      CategorySection(),
-                      SizedBox(height: 20),
-                      SectionHeader(title: 'Popular Products'),
-                      SizedBox(height: 4),
-                    ],
+          child: RefreshIndicator(
+            onRefresh: controller.refreshProducts,
+            child: CustomScrollView(
+              controller: controller.scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        HomeSearchField(
+                          controller: controller.searchController,
+                          onChanged: controller.onSearchChanged,
+                          onClear: controller.clearSearch,
+                        ),
+                        const SizedBox(height: 20),
+                        const CategorySection(),
+                        const SizedBox(height: 20),
+                        const SectionHeader(title: 'Popular Products'),
+                        const SizedBox(height: 4),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                sliver: Obx(() {
-                  if (controller.isLoading.value) {
-                    return const ProductGridPlaceholder();
-                  }
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                  sliver: Obx(() {
+                    if (controller.isLoading.value) {
+                      return const ProductGridPlaceholder();
+                    }
 
-                  final error = controller.errorMessage.value;
-                  if (error != null) {
-                    return SliverToBoxAdapter(
-                      child: _ErrorState(
-                        message: error,
-                        onRetry: () => controller.fetchProducts(),
-                      ),
-                    );
-                  }
-
-                  if (controller.products.isEmpty) {
-                    return const SliverToBoxAdapter(child: _EmptyState());
-                  }
-
-                  return SliverMainAxisGroup(
-                    slivers: [
-                      ProductGrid(
-                        products:
-                            controller.products.toList(growable: false),
-                      ),
-                      SliverToBoxAdapter(
-                        child: _PaginationFooter(
-                          isLoadingMore: controller.isLoadingMore.value,
-                          errorMessage: controller.loadMoreError.value,
-                          hasMore: controller.hasMore,
-                          onRetry: () => controller.loadMoreProducts(),
+                    final error = controller.errorMessage.value;
+                    if (error != null) {
+                      return SliverToBoxAdapter(
+                        child: _ErrorState(
+                          message: error,
+                          onRetry: () => controller.refreshProducts(),
                         ),
-                      ),
-                    ],
-                  );
-                }),
-              ),
-            ],
+                      );
+                    }
+
+                    if (controller.products.isEmpty) {
+                      return SliverToBoxAdapter(
+                        child: _EmptyState(query: controller.activeQuery.value),
+                      );
+                    }
+
+                    return SliverMainAxisGroup(
+                      slivers: [
+                        ProductGrid(
+                          products:
+                              controller.products.toList(growable: false),
+                        ),
+                        SliverToBoxAdapter(
+                          child: _PaginationFooter(
+                            isLoadingMore: controller.isLoadingMore.value,
+                            errorMessage: controller.loadMoreError.value,
+                            hasMore: controller.hasMore,
+                            onRetry: () => controller.loadMoreProducts(),
+                          ),
+                        ),
+                      ],
+                    );
+                  }),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -196,23 +206,30 @@ class _ErrorState extends StatelessWidget {
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState();
+  const _EmptyState({this.query = ''});
+
+  final String query;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final hasQuery = query.trim().isNotEmpty;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 48),
       child: Column(
         children: [
           Icon(
-            Icons.inventory_2_outlined,
+            hasQuery ? Icons.search_off_rounded : Icons.inventory_2_outlined,
             size: 56,
             color: theme.colorScheme.onSurfaceVariant,
           ),
           const SizedBox(height: 16),
-          Text('No products found', style: theme.textTheme.titleMedium),
+          Text(
+            hasQuery ? 'No products found for "$query"' : 'No products found',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium,
+          ),
         ],
       ),
     );
