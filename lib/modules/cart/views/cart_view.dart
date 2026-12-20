@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../app/routes/app_routes.dart';
+import '../../../core/utils/currency_formatter.dart';
 import '../controllers/cart_controller.dart';
 import '../widgets/cart_item_card.dart';
 
@@ -95,7 +96,7 @@ class _CartSummaryBar extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  '\$${subtotal.toStringAsFixed(2)}',
+                  formatUsd(subtotal),
                   style: theme.textTheme.titleLarge?.copyWith(
                     color: colorScheme.primary,
                     fontWeight: FontWeight.w800,
@@ -107,15 +108,7 @@ class _CartSummaryBar extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: FilledButton(
-                onPressed: () {
-                  ScaffoldMessenger.of(context)
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(
-                      const SnackBar(
-                        content: Text('Checkout is not available yet.'),
-                      ),
-                    );
-                },
+                onPressed: () => Get.toNamed<void>(AppRoutes.checkout),
                 child: const Text('Checkout'),
               ),
             ),
