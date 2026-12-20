@@ -1,10 +1,10 @@
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class PreferencesService extends GetxService {
+class LocalStorageProvider extends GetxService {
   late final SharedPreferences _preferences;
 
-  Future<PreferencesService> init() async {
+  Future<LocalStorageProvider> init() async {
     _preferences = await SharedPreferences.getInstance();
     return this;
   }

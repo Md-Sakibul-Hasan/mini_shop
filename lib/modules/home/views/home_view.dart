@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../controllers/home_controller.dart';
 
 class HomeView extends GetView<HomeController> {
@@ -11,7 +12,7 @@ class HomeView extends GetView<HomeController> {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Mini Shop')),
+      appBar: AppBar(title: const Text(AppConstants.appName)),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
