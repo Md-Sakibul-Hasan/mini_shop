@@ -3,7 +3,7 @@ abstract final class AppConstants {
 
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://api.example.com',
+    defaultValue: 'https://dummyjson.com',
   );
 
   static const Duration connectTimeout = Duration(seconds: 30);
