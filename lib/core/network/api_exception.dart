@@ -4,6 +4,7 @@ enum ApiErrorType {
   connectionTimeout,
   sendTimeout,
   receiveTimeout,
+  transformTimeout,
   connectionError,
   badCertificate,
   badResponse,
@@ -38,6 +39,11 @@ class ApiException implements Exception {
         return const ApiException(
           'Receive timeout.',
           type: ApiErrorType.receiveTimeout,
+        );
+      case DioExceptionType.transformTimeout:
+        return const ApiException(
+          'Response processing timeout.',
+          type: ApiErrorType.transformTimeout,
         );
       case DioExceptionType.connectionError:
         return const ApiException(
