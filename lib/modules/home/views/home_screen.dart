@@ -20,6 +20,7 @@ class HomeScreen extends GetView<HomeController> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
           child: CustomScrollView(
+            controller: controller.scrollController,
             slivers: [
               const SliverPadding(
                 padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -58,8 +59,21 @@ class HomeScreen extends GetView<HomeController> {
                     return const SliverToBoxAdapter(child: _EmptyState());
                   }
 
-                  return ProductGrid(
-                    products: controller.products.toList(growable: false),
+                  return SliverMainAxisGroup(
+                    slivers: [
+                      ProductGrid(
+                        products:
+                            controller.products.toList(growable: false),
+                      ),
+                      SliverToBoxAdapter(
+                        child: _PaginationFooter(
+                          isLoadingMore: controller.isLoadingMore.value,
+                          errorMessage: controller.loadMoreError.value,
+                          hasMore: controller.hasMore,
+                          onRetry: () => controller.loadMoreProducts(),
+                        ),
+                      ),
+                    ],
                   );
                 }),
               ),
@@ -68,6 +82,71 @@ class HomeScreen extends GetView<HomeController> {
         ),
       ),
     );
+  }
+}
+
+class _PaginationFooter extends StatelessWidget {
+  const _PaginationFooter({
+    required this.isLoadingMore,
+    required this.errorMessage,
+    required this.hasMore,
+    required this.onRetry,
+  });
+
+  final bool isLoadingMore;
+  final String? errorMessage;
+  final bool hasMore;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    if (isLoadingMore) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 20),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (errorMessage != null) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: Column(
+          children: [
+            Text(
+              errorMessage!,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.error,
+              ),
+            ),
+            TextButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (!hasMore) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Center(
+          child: Text(
+            "You've reached the end",
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
   }
 }
 
