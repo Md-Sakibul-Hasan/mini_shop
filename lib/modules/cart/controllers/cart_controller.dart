@@ -1,9 +1,16 @@
+import 'dart:async';
+
 import 'package:get/get.dart';
 
 import '../../../data/models/product_model.dart';
 import '../models/cart_item_model.dart';
+import '../services/cart_storage_service.dart';
 
 class CartController extends GetxController {
+  CartController(this._storage);
+
+  final CartStorageService _storage;
+
   final RxList<CartItemModel> items = <CartItemModel>[].obs;
 
   int get totalQuantity =>
@@ -11,6 +18,10 @@ class CartController extends GetxController {
 
   double get subtotal =>
       items.fold(0.0, (sum, item) => sum + item.lineTotal);
+
+  void restoreCart() {
+    items.assignAll(_storage.restoreCart());
+  }
 
   bool contains(int productId) => _indexOf(productId) != -1;
 
@@ -35,10 +46,12 @@ class CartController extends GetxController {
       items[index] = existing.copyWith(
         quantity: existing.quantity + quantity,
       );
+      _persist();
       return;
     }
 
     items.add(CartItemModel.fromProduct(product, quantity: quantity));
+    _persist();
   }
 
   void incrementQuantity(int productId) {
@@ -47,6 +60,7 @@ class CartController extends GetxController {
 
     final existing = items[index];
     items[index] = existing.copyWith(quantity: existing.quantity + 1);
+    _persist();
   }
 
   void decrementQuantity(int productId) {
@@ -57,14 +71,26 @@ class CartController extends GetxController {
     if (existing.quantity <= 1) return;
 
     items[index] = existing.copyWith(quantity: existing.quantity - 1);
+    _persist();
   }
 
   void removeProduct(int productId) {
-    items.removeWhere((item) => item.productId == productId);
+    final index = _indexOf(productId);
+    if (index == -1) return;
+
+    items.removeAt(index);
+    _persist();
   }
 
   void clear() {
+    if (items.isEmpty) return;
+
     items.clear();
+    _persist();
+  }
+
+  void _persist() {
+    unawaited(_storage.saveCart(items.toList(growable: false)));
   }
 
   int _indexOf(int productId) {
