@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/shimmer_box.dart';
 import 'section_header.dart';
 
 class CategorySection extends StatelessWidget {
   const CategorySection({
     super.key,
-    required this.categories,
+    this.categories = const [],
     this.selectedIndex = 0,
     this.onSelected,
   });
@@ -23,18 +24,33 @@ class CategorySection extends StatelessWidget {
         const SizedBox(height: 12),
         SizedBox(
           height: 44,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: categories.length,
-            separatorBuilder: (context, index) => const SizedBox(width: 10),
-            itemBuilder: (context, index) {
-              return _CategoryChip(
-                label: categories[index],
-                selected: index == selectedIndex,
-                onTap: onSelected == null ? null : () => onSelected!(index),
-              );
-            },
-          ),
+          child: categories.isEmpty
+              ? ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: 5,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(width: 10),
+                  itemBuilder: (context, index) => const ShimmerBox(
+                    width: 92,
+                    height: 44,
+                    borderRadius: 999,
+                  ),
+                )
+              : ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: categories.length,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(width: 10),
+                  itemBuilder: (context, index) {
+                    return _CategoryChip(
+                      label: categories[index],
+                      selected: index == selectedIndex,
+                      onTap:
+                          onSelected == null ? null : () => onSelected!(index),
+                    );
+                  },
+                ),
         ),
       ],
     );

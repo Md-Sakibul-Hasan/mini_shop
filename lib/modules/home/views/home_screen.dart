@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
-import '../data/mock_products.dart';
+import '../controllers/home_controller.dart';
 import '../widgets/category_section.dart';
 import '../widgets/home_app_bar.dart';
 import '../widgets/home_search_field.dart';
 import '../widgets/product_grid.dart';
+import '../widgets/product_grid_placeholder.dart';
 import '../widgets/section_header.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends GetView<HomeController> {
   const HomeScreen({super.key});
 
   @override
@@ -19,29 +21,120 @@ class HomeScreen extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 720),
           child: CustomScrollView(
             slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              const SliverPadding(
+                padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
                 sliver: SliverToBoxAdapter(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const HomeSearchField(),
-                      const SizedBox(height: 20),
-                      const CategorySection(categories: mockCategories),
-                      const SizedBox(height: 20),
-                      const SectionHeader(title: 'Popular Products'),
-                      const SizedBox(height: 4),
+                      HomeSearchField(),
+                      SizedBox(height: 20),
+                      CategorySection(),
+                      SizedBox(height: 20),
+                      SectionHeader(title: 'Popular Products'),
+                      SizedBox(height: 4),
                     ],
                   ),
                 ),
               ),
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                sliver: ProductGrid(products: mockProducts),
+                sliver: Obx(() {
+                  if (controller.isLoading.value) {
+                    return const ProductGridPlaceholder();
+                  }
+
+                  final error = controller.errorMessage.value;
+                  if (error != null) {
+                    return SliverToBoxAdapter(
+                      child: _ErrorState(
+                        message: error,
+                        onRetry: () => controller.fetchProducts(),
+                      ),
+                    );
+                  }
+
+                  if (controller.products.isEmpty) {
+                    return const SliverToBoxAdapter(child: _EmptyState());
+                  }
+
+                  return ProductGrid(
+                    products: controller.products.toList(growable: false),
+                  );
+                }),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ErrorState extends StatelessWidget {
+  const _ErrorState({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 48),
+      child: Column(
+        children: [
+          Icon(
+            Icons.cloud_off_rounded,
+            size: 56,
+            color: colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Could not load products',
+            style: theme.textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 20),
+          FilledButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Try again'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 48),
+      child: Column(
+        children: [
+          Icon(
+            Icons.inventory_2_outlined,
+            size: 56,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(height: 16),
+          Text('No products found', style: theme.textTheme.titleMedium),
+        ],
       ),
     );
   }
