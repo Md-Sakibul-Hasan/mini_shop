@@ -37,7 +37,17 @@ class HomeScreen extends GetView<HomeController> {
                           onClear: controller.clearSearch,
                         ),
                         const SizedBox(height: 20),
-                        const CategorySection(),
+                        Obx(
+                          () => CategorySection(
+                            categories: controller.categories
+                                .toList(growable: false),
+                            selectedSlug: controller.selectedCategory.value,
+                            isLoading: controller.isLoadingCategories.value,
+                            errorMessage: controller.categoriesError.value,
+                            onRetry: controller.fetchCategories,
+                            onSelected: controller.onCategorySelected,
+                          ),
+                        ),
                         const SizedBox(height: 20),
                         const SectionHeader(title: 'Popular Products'),
                         const SizedBox(height: 4),

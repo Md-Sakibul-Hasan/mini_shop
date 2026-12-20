@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../data/models/product_category_model.dart';
 import '../../../data/models/product_model.dart';
 import '../../../data/models/product_response.dart';
 import '../../../data/repositories/product_repository.dart';
@@ -18,10 +19,13 @@ class HomeController extends GetxController {
   final ProductRepository _repository;
 
   final RxList<ProductModel> products = <ProductModel>[].obs;
+  final RxList<ProductCategoryModel> categories = <ProductCategoryModel>[].obs;
   final RxBool isLoading = false.obs;
   final RxBool isLoadingMore = false.obs;
+  final RxBool isLoadingCategories = false.obs;
   final RxnString errorMessage = RxnString();
   final RxnString loadMoreError = RxnString();
+  final RxnString categoriesError = RxnString();
   final RxInt total = 0.obs;
   final RxInt skip = 0.obs;
   final RxInt limit = pageSize.obs;
@@ -41,7 +45,8 @@ class HomeController extends GetxController {
   void onInit() {
     super.onInit();
     scrollController.addListener(_handleScroll);
-    _loadFirstPage(query: '');
+    _loadFirstPage();
+    fetchCategories();
   }
 
   @override
@@ -78,7 +83,7 @@ class HomeController extends GetxController {
     if (activeQuery.value.isEmpty) return;
 
     activeQuery.value = '';
-    _loadFirstPage(query: '');
+    _loadFirstPage();
   }
 
   void _applySearch(String value) {
@@ -91,26 +96,101 @@ class HomeController extends GetxController {
     if (query.isNotEmpty) {
       selectedCategory.value = null;
     }
-    _loadFirstPage(query: query);
+    _loadFirstPage();
+  }
+
+  Future<void> fetchCategories() async {
+    if (isClosed || isLoadingCategories.value) return;
+
+    isLoadingCategories.value = true;
+    categoriesError.value = null;
+
+    try {
+      final result = await _repository.getCategories();
+      if (isClosed) return;
+      categories.assignAll(result);
+    } on ApiException catch (exception) {
+      if (isClosed) return;
+      categoriesError.value = exception.message;
+    } catch (_) {
+      if (isClosed) return;
+      categoriesError.value = 'Failed to load categories.';
+    } finally {
+      if (!isClosed) {
+        isLoadingCategories.value = false;
+      }
+    }
+  }
+
+  void onCategorySelected(String? slug) {
+    if (slug == null) {
+      selectAllCategories();
+    } else {
+      selectCategory(slug);
+    }
+  }
+
+  void selectAllCategories() {
+    final hadFilter = activeQuery.value.isNotEmpty ||
+        searchQuery.value.isNotEmpty ||
+        selectedCategory.value != null;
+
+    _searchDebounceTimer?.cancel();
+    searchController.clear();
+    searchQuery.value = '';
+    activeQuery.value = '';
+    selectedCategory.value = null;
+
+    if (hadFilter) {
+      _loadFirstPage();
+    }
+  }
+
+  void selectCategory(String slug) {
+    if (slug.isEmpty) return;
+
+    final hadSearch = activeQuery.value.isNotEmpty ||
+        searchQuery.value.isNotEmpty ||
+        searchController.text.isNotEmpty;
+    final sameCategory = selectedCategory.value == slug;
+
+    _searchDebounceTimer?.cancel();
+    searchController.clear();
+    searchQuery.value = '';
+    activeQuery.value = '';
+
+    if (sameCategory && !hadSearch) return;
+
+    selectedCategory.value = slug;
+    _loadFirstPage();
   }
 
   Future<ProductResponse> _fetchPage({
     required int skip,
     required int limit,
     required String query,
+    required String? category,
   }) {
-    if (query.isEmpty) {
-      return _repository.getProducts(limit: limit, skip: skip);
+    if (query.isNotEmpty) {
+      return _repository.searchProducts(query, limit: limit, skip: skip);
     }
-    return _repository.searchProducts(query, limit: limit, skip: skip);
+    if (category != null && category.isNotEmpty) {
+      return _repository.getProductsByCategory(
+        category,
+        limit: limit,
+        skip: skip,
+      );
+    }
+    return _repository.getProducts(limit: limit, skip: skip);
   }
 
-  Future<void> _loadFirstPage({required String query}) async {
+  Future<void> _loadFirstPage() async {
     if (isClosed) return;
     _searchDebounceTimer?.cancel();
 
     final generation = ++_generation;
-    final trimmedQuery = query.trim();
+    final query = activeQuery.value.trim();
+    final category = selectedCategory.value;
 
     isLoading.value = true;
     isLoadingMore.value = false;
@@ -123,7 +203,8 @@ class HomeController extends GetxController {
       final response = await _fetchPage(
         skip: 0,
         limit: pageSize,
-        query: trimmedQuery,
+        query: query,
+        category: category,
       );
 
       if (isClosed || generation != _generation) return;
@@ -152,6 +233,7 @@ class HomeController extends GetxController {
 
     final generation = _generation;
     final query = activeQuery.value;
+    final category = selectedCategory.value;
 
     isLoadingMore.value = true;
     loadMoreError.value = null;
@@ -161,6 +243,7 @@ class HomeController extends GetxController {
         skip: skip.value,
         limit: pageSize,
         query: query,
+        category: category,
       );
 
       if (isClosed || generation != _generation) return;
@@ -188,7 +271,12 @@ class HomeController extends GetxController {
     }
   }
 
-  Future<void> refreshProducts() => _loadFirstPage(query: activeQuery.value);
+  Future<void> refreshProducts() async {
+    await Future.wait([
+      _loadFirstPage(),
+      fetchCategories(),
+    ]);
+  }
 
-  Future<void> resetPagination() => _loadFirstPage(query: activeQuery.value);
+  Future<void> resetPagination() => _loadFirstPage();
 }

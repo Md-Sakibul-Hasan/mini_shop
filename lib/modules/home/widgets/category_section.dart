@@ -1,19 +1,26 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/shimmer_box.dart';
+import '../../../data/models/product_category_model.dart';
 import 'section_header.dart';
 
 class CategorySection extends StatelessWidget {
   const CategorySection({
     super.key,
-    this.categories = const [],
-    this.selectedIndex = 0,
+    required this.categories,
+    this.selectedSlug,
+    this.isLoading = false,
+    this.errorMessage,
+    this.onRetry,
     this.onSelected,
   });
 
-  final List<String> categories;
-  final int selectedIndex;
-  final ValueChanged<int>? onSelected;
+  final List<ProductCategoryModel> categories;
+  final String? selectedSlug;
+  final bool isLoading;
+  final String? errorMessage;
+  final VoidCallback? onRetry;
+  final ValueChanged<String?>? onSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -24,34 +31,97 @@ class CategorySection extends StatelessWidget {
         const SizedBox(height: 12),
         SizedBox(
           height: 44,
-          child: categories.isEmpty
-              ? ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: 5,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(width: 10),
-                  itemBuilder: (context, index) => const ShimmerBox(
-                    width: 92,
-                    height: 44,
-                    borderRadius: 999,
-                  ),
-                )
-              : ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: categories.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(width: 10),
-                  itemBuilder: (context, index) {
-                    return _CategoryChip(
-                      label: categories[index],
-                      selected: index == selectedIndex,
-                      onTap:
-                          onSelected == null ? null : () => onSelected!(index),
-                    );
-                  },
-                ),
+          child: _buildContent(context),
         ),
+      ],
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
+    if (isLoading && categories.isEmpty) {
+      return _shimmerRow();
+    }
+
+    if (errorMessage != null && categories.isEmpty) {
+      return _CategoryError(message: errorMessage!, onRetry: onRetry);
+    }
+
+    return ListView.separated(
+      scrollDirection: Axis.horizontal,
+      itemCount: categories.length + 1,
+      separatorBuilder: (context, index) => const SizedBox(width: 10),
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return _CategoryChip(
+            label: 'All',
+            selected: selectedSlug == null,
+            onTap: onSelected == null ? null : () => onSelected!(null),
+          );
+        }
+
+        final category = categories[index - 1];
+        final label = category.name.isNotEmpty ? category.name : category.slug;
+
+        return _CategoryChip(
+          label: label,
+          selected: selectedSlug == category.slug,
+          onTap: onSelected == null
+              ? null
+              : () => onSelected!(category.slug),
+        );
+      },
+    );
+  }
+
+  Widget _shimmerRow() {
+    return ListView.separated(
+      scrollDirection: Axis.horizontal,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: 5,
+      separatorBuilder: (context, index) => const SizedBox(width: 10),
+      itemBuilder: (context, index) => const ShimmerBox(
+        width: 92,
+        height: 44,
+        borderRadius: 999,
+      ),
+    );
+  }
+}
+
+class _CategoryError extends StatelessWidget {
+  const _CategoryError({required this.message, this.onRetry});
+
+  final String message;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Row(
+      children: [
+        Icon(
+          Icons.error_outline_rounded,
+          size: 18,
+          color: colorScheme.error,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            message,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.error,
+            ),
+          ),
+        ),
+        if (onRetry != null)
+          TextButton(
+            onPressed: onRetry,
+            child: const Text('Retry'),
+          ),
       ],
     );
   }
