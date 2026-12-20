@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../app/routes/app_routes.dart';
 import '../controllers/home_controller.dart';
 import '../widgets/category_section.dart';
 import '../widgets/home_app_bar.dart';
@@ -83,6 +84,10 @@ class HomeScreen extends GetView<HomeController> {
                         ProductGrid(
                           products:
                               controller.products.toList(growable: false),
+                          onProductTap: (product) => Get.toNamed(
+                            AppRoutes.productDetails,
+                            parameters: {'id': '${product.id}'},
+                          ),
                         ),
                         SliverToBoxAdapter(
                           child: _PaginationFooter(

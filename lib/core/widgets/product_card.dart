@@ -1,8 +1,8 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/models/product_model.dart';
-import 'shimmer_box.dart';
+import '../utils/hero_tags.dart';
+import 'app_network_image.dart';
 
 class ProductCard extends StatelessWidget {
   const ProductCard({
@@ -29,7 +29,10 @@ class ProductCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  _ProductImage(url: product.thumbnail),
+                  Hero(
+                    tag: productImageHeroTag(product.id),
+                    child: AppNetworkImage(url: product.thumbnail),
+                  ),
                   if (product.discountPercentage > 0)
                     Positioned(
                       top: 10,
@@ -80,41 +83,6 @@ class ProductCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ProductImage extends StatelessWidget {
-  const _ProductImage({this.url});
-
-  final String? url;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final imageUrl = url;
-
-    if (imageUrl == null || imageUrl.isEmpty) {
-      return _fallback(colorScheme);
-    }
-
-    return CachedNetworkImage(
-      imageUrl: imageUrl,
-      fit: BoxFit.cover,
-      placeholder: (context, url) => const ShimmerBox(borderRadius: 0),
-      errorWidget: (context, url, error) => _fallback(colorScheme),
-    );
-  }
-
-  Widget _fallback(ColorScheme colorScheme) {
-    return Container(
-      color: colorScheme.surfaceContainerHighest,
-      alignment: Alignment.center,
-      child: Icon(
-        Icons.image_outlined,
-        size: 32,
-        color: colorScheme.onSurfaceVariant,
       ),
     );
   }
