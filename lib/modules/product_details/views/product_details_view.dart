@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../../../core/utils/hero_tags.dart';
 import '../../../core/widgets/shimmer_box.dart';
 import '../../../data/models/product_model.dart';
+import '../../cart/controllers/cart_controller.dart';
 import '../controllers/product_details_controller.dart';
 import '../widgets/product_image_gallery.dart';
 
@@ -246,13 +247,12 @@ class _AddToCartBar extends StatelessWidget {
             onPressed: outOfStock
                 ? null
                 : () {
+                    Get.find<CartController>().addProduct(product);
                     ScaffoldMessenger.of(context)
                       ..hideCurrentSnackBar()
                       ..showSnackBar(
                         const SnackBar(
-                          content: Text(
-                            'Cart functionality is not available yet.',
-                          ),
+                          content: Text('Added to cart.'),
                         ),
                       );
                   },
