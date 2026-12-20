@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/widgets/cart_icon_button.dart';
+import '../../../core/widgets/theme_toggle_button.dart';
 import '../../cart/controllers/cart_controller.dart';
 
 class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -62,6 +63,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
         ],
       ),
       actions: [
+        const ThemeToggleButton(),
         Obx(() {
           final cart = Get.find<CartController>();
           return CartIconButton(
