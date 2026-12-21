@@ -4,6 +4,28 @@ A Flutter shopping app that loads products from [DummyJSON](https://dummyjson.co
 It includes product browsing, search, category filtering, pagination, product
 details, a persistent cart, a demo checkout flow, and light/dark themes.
 
+## Screenshots
+
+| Home (light) | Home (dark) |
+| --- | --- |
+| <img src="docs/screenshots/home_page_light.jpeg" alt="Home page in light theme" width="320"> | <img src="docs/screenshots/home_page_dark.jpeg" alt="Home page in dark theme" width="320"> |
+
+| Product details | My cart |
+| --- | --- |
+| <img src="docs/screenshots/product_details.jpeg" alt="Product details screen" width="320"> | <img src="docs/screenshots/my_cart.jpeg" alt="Cart with items" width="320"> |
+
+| Checkout | Order success |
+| --- | --- |
+| <img src="docs/screenshots/place_order.jpeg" alt="Checkout summary and place order button" width="320"> | <img src="docs/screenshots/order_success.jpeg" alt="Order success screen" width="320"> |
+
+| Empty cart | Empty search |
+| --- | --- |
+| <img src="docs/screenshots/cart_empty_state.jpeg" alt="Empty cart state" width="320"> | <img src="docs/screenshots/search_empty_state.jpeg" alt="Empty search state" width="320"> |
+
+## Screen recording
+
+[Watch the demo recording (MP4)](docs/demo.mp4)
+
 ## Flutter version
 
 - Flutter **3.44.8** (stable)
@@ -88,6 +110,9 @@ test/
   widget_test.dart              Home screen widget test with a fake repository
   models/                       Model parsing unit tests
   cart/                         Cart total and persistence unit tests
+docs/
+  screenshots/                  App screenshots referenced in this README
+  demo.mp4                      Short screen recording of the app
 ```
 
 Each feature module follows the same layout: `bindings/`, `controllers/`,
